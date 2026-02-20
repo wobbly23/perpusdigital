@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Library | Final Version</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Poppins:wght@300;400;600;700&display=swap');
+        
+        :root {
+            --primary: #2563eb;
+            --secondary: #7c3aed;
+            --spotify-green: #1DB954;
+        }
+        
+        body { font-family: 'Poppins', sans-serif; background-color: #f1f5f9; transition: background-color 0.3s, color 0.3s; }
+        .serif { font-family: 'Playfair Display', serif; }
+        .gradient-bg { background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%); }
+        .reading-progress-bar { height: 4px; background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%); }
+
+        /* --- Dark Mode Styles --- */
+        .dark { background-color: #0f172a; color: #e2e8f0; }
+        .dark .bg-white { background-color: #1e293b; }
+        .dark .text-gray-800 { color: #f8fafc; }
+        .dark .text-gray-700 { color: #cbd5e0; }
+        .dark .text-gray-600 { color: #94a3b8; }
+        .dark .text-gray-500 { color: #64748b; }
+        .dark .bg-gray-200 { background-color: #334155; }
+        .dark .hover\:bg-gray-300:hover { background-color: #475569; }
+        .dark .border, .dark .divide-y > :not([hidden]) ~ :not([hidden]) { border-color: #334155; }
+        .dark .reader-header { background-color: #1e293b; }
+        .dark #bookContent { background-color: #1a202c; }
+
+        /* --- Animations & Transitions --- */
+        .book-card { transition: all 0.3s ease; }
+        .book-card:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .modal-enter { opacity: 0; transform: scale(0.95); }
+        .modal-enter-active { opacity: 1; transform: scale(1); transition: all 300ms ease-out; }
+        .modal-leave-active { opacity: 0; transform: scale(0.95); transition: all 200ms ease-in; }
+
+        /* --- Spotify Player Styles --- */
+        .spotify-player-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 70;
+            transition: all 0.4s ease-in-out;
+            transform-origin: bottom right;
+        }
+        .spotify-player-container.hidden {
+            transform: scale(0);
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+    <nav class="gradient-bg text-white shadow-lg sticky top-0 z-40">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-book-open text-2xl"></i>
+                <h1 class="text-2xl font-bold serif">Nexus Library</h1>
+            </div>
+            <div class="hidden md:flex items-center space-x-6">
+                <a href="#discover" class="hover:text-blue-200 transition">Discover</a>
+                <a href="#collections" class="hover:text-blue-200 transition">Collections</a>
+                <a href="#features" class="hover:text-blue-200 transition">Features</a>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button id="darkModeToggle" class="p-2 w-10 h-10 rounded-full hover:bg-white/20 transition"><i class="fas fa-moon"></i></button>
+                <button class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center"><i class="fas fa-user"></i></button>
+            </div>
+        </div>
+    </nav>
+    
+    <header class="gradient-bg text-white py-20 px-4">
+        <div class="container mx-auto text-center">
+            <h1 class="text-4xl md:text-5xl font-bold serif mb-6">Temukan Bacaan Hebat Anda Berikutnya</h1>
+            <p class="text-xl mb-8 max-w-2xl mx-auto">Pengalaman membaca imersif dengan rekomendasi cerdas dan musik pengiring.</p>
+            <div class="relative max-w-xl mx-auto">
+                <input id="searchInput" type="text" placeholder="Cari buku, penulis, atau genre..." class="w-full py-4 px-6 rounded-full text-gray-800 focus:outline-none focus:ring-4 focus:ring-blue-300">
+                <span class="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400"><i class="fas fa-search"></i></span>
+            </div>
+        </div>
+    </header>
+    
+    <main class="container mx-auto px-4 py-12">
+        <section id="discover" class="mb-16">
+            <div class="flex flex-wrap justify-between items-center mb-8 gap-4">
+                <h2 class="text-3xl font-bold serif">Buku Pilihan</h2>
+                <div id="genreFilters" class="flex flex-wrap gap-2">
+                    </div>
+            </div>
+            <div id="featuredBooksGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                </div>
+        </section>
+        
+        <section id="collections" class="mb-16">
+            <h2 class="text-3xl font-bold serif mb-8">Koleksi Populer</h2>
+            <div id="collectionsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                 </div>
+        </section>
+
+        <section id="features" class="mb-16">
+            <h2 class="text-3xl font-bold serif mb-8 text-center">Pengalaman Membaca yang Disempurnakan</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="p-6 bg-white rounded-lg shadow-md text-center">
+                    <div class="w-16 h-16 mx-auto gradient-bg rounded-full flex items-center justify-center text-white text-2xl mb-4"><i class="fas fa-music"></i></div>
+                    <h3 class="text-xl font-bold mb-2">Musik Imersif</h3><p class="text-gray-600">Dengarkan playlist, album, atau lagu favorit dari Spotify saat membaca.</p>
+                </div>
+                <div class="p-6 bg-white rounded-lg shadow-md text-center">
+                    <div class="w-16 h-16 mx-auto gradient-bg rounded-full flex items-center justify-center text-white text-2xl mb-4"><i class="fas fa-highlighter"></i></div>
+                    <h3 class="text-xl font-bold mb-2">Bookmark Cerdas</h3><p class="text-gray-600">Tandai halaman penting dan lihat kembali kapan saja. Semuanya tersimpan otomatis.</p>
+                </div>
+                <div class="p-6 bg-white rounded-lg shadow-md text-center">
+                    <div class="w-16 h-16 mx-auto gradient-bg rounded-full flex items-center justify-center text-white text-2xl mb-4"><i class="fas fa-brain"></i></div>
+                    <h3 class="text-xl font-bold mb-2">Ringkasan AI (Segera)</h3><p class="text-gray-600">Dapatkan ringkasan bab dan penjelasan untuk teks yang kompleks.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <footer class="bg-slate-800 text-white py-8">
+        <div class="container mx-auto text-center">
+            <p>&copy; 2025 Nexus Library. Dibuat dengan <i class="fas fa-heart text-red-500"></i> untuk para pencinta buku.</p>
+        </div>
+    </footer>
+    
+    <div id="bookDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black bg-opacity-60 p-4">
+        <div id="bookDetailContent" class="bg-white dark:bg-slate-800 rounded-lg shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col md:flex-row overflow-hidden"></div>
+    </div>
+
+    <div id="readerModal" class="fixed inset-0 z-[60] hidden bg-slate-200 dark:bg-slate-900 overflow-y-auto">
+        <div class="reader-container">
+            <div class="reader-header sticky top-0 z-10 bg-white shadow-sm">
+                <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+                    <button id="closeReader" class="text-gray-600 hover:text-gray-800 dark:text-gray-300"><i class="fas fa-arrow-left text-xl"></i></button>
+                    <div class="flex items-center space-x-4 md:space-x-6">
+                        <button id="spotifyToggleBtn" class="text-gray-600 hover:text-green-500 dark:text-gray-300" title="Buka Spotify Player"><i class="fab fa-spotify text-2xl"></i></button>
+                        <button id="bookmarkBtn" class="text-gray-600 hover:text-blue-600 dark:text-gray-300" title="Beri Bookmark"><i class="far fa-bookmark"></i></button>
+                    </div>
+                </div>
+                <div id="readingProgress" class="w-full h-1 bg-gray-200"><div id="progressBar" class="reading-progress-bar h-full"></div></div>
+            </div>
+            
+            <div class="container mx-auto p-4 md:p-8"><div id="bookContent" class="max-w-3xl mx-auto bg-white p-6 md:p-10 rounded-lg shadow-sm leading-loose text-lg"></div></div>
+        </div>
+
+        <div id="spotifyPlayerContainer" class="spotify-player-container hidden w-[350px] bg-white dark:bg-slate-800 rounded-lg shadow-2xl p-4 border dark:border-slate-700">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="font-bold text-lg">Musik Pengiring</h3>
+                <button id="closeSpotifyBtn" class="text-xl leading-none">×</button>
+            </div>
+            <div class="space-y-3">
+                <p class="text-sm text-gray-600">Tempelkan link lagu, album, atau playlist Spotify.</p>
+                <input id="spotifyUrlInput" type="text" placeholder="https://open.spotify.com/..." class="w-full p-2 border rounded bg-gray-100 dark:bg-slate-700 dark:border-slate-600">
+                <button id="loadSpotifyBtn" class="w-full bg-green-500 text-white font-bold py-2 px-4 rounded hover:bg-green-600 transition">Muat Musik</button>
+            </div>
+            <div id="spotifyEmbedTarget" class="mt-4 bg-gray-100 dark:bg-slate-700 rounded flex items-center justify-center h-[80px]">
+                <span class="text-sm text-gray-500">Player akan muncul di sini</span>
+            </div>
+        </div>
+    </div>
+    
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // --- PUSAT DATA BUKU ---
+    // Atur semua buku Anda di sini. Cukup salin-tempel objek untuk menambah buku baru.
+    const books = [
+        { id: 1, title: "The Silent Echo", author: "Jennifer K. Wilson", rating: 4.7, cover: "images/the-silent-echo.jpg", genre: "Mystery", synopsis: "Seorang detektif dihantui oleh kasus yang belum terpecahkan dan gema masa lalunya sendiri.", contentFile: "novels/1-the-silent-echo.html" },
+        { id: 2, title: "Quantum Paradox", author: "Marcus R. Zhang", rating: 4.2, cover: "images/quantum-paradox.png", genre: "Sci-Fi", synopsis: "Seorang fisikawan menemukan cara untuk melipat ruang-waktu, tetapi setiap lompatan menciptakan paradoks.", contentFile: "novels/2-quantum-paradox.html" },
+        { id: 3, title: "Chronicles of Aethel", author: "Elara Vance", rating: 4.9, cover: "https://placehold.co/300x450/8b5cf6/white?text=Chronicles+of+Aethel", genre: "Fantasy", synopsis: "Sebuah saga fantasi yang luas tentang perang, sihir, dan takdir di negeri mitos Aethel.", contentFile: "novels/3-chronicles-of-aethel.html" },
+        { id: 4, title: "Midnight Whispers", author: "Sarah L. Peterson", rating: 5.0, cover: "https://placehold.co/300x450/1e293b/white?text=Midnight+Whispers", genre: "Thriller", synopsis: "Bisikan di tengah malam memulai serangkaian peristiwa mengerikan bagi seorang penulis.", contentFile: "novels/4-midnight-whispers.html" }
+    ];
+
+    // --- DOM Elements ---
+    const body = document.body;
+    const darkModeToggle = document.getElementById('darkModeToggle');
+    const searchInput = document.getElementById('searchInput');
+    const genreFilters = document.getElementById('genreFilters');
+    const featuredBooksGrid = document.getElementById('featuredBooksGrid');
+    const collectionsGrid = document.getElementById('collectionsGrid');
+    const bookDetailModal = document.getElementById('bookDetailModal');
+    const bookDetailContent = document.getElementById('bookDetailContent');
+    const readerModal = document.getElementById('readerModal');
+    const closeReaderBtn = document.getElementById('closeReader');
+    const bookContentEl = document.getElementById('bookContent');
+    const progressBar = document.getElementById('progressBar');
+    const bookmarkBtn = document.getElementById('bookmarkBtn');
+    const spotifyToggleBtn = document.getElementById('spotifyToggleBtn');
+    const spotifyPlayerContainer = document.getElementById('spotifyPlayerContainer');
+    const closeSpotifyBtn = document.getElementById('closeSpotifyBtn');
+    const loadSpotifyBtn = document.getElementById('loadSpotifyBtn');
+    const spotifyUrlInput = document.getElementById('spotifyUrlInput');
+    const spotifyEmbedTarget = document.getElementById('spotifyEmbedTarget');
+
+    // --- State Management ---
+    let state = { darkMode: false, readingProgress: {}, bookmarks: {}, currentFilter: 'All' };
+
+    // --- Render Functions ---
+    const renderStars = rating => Array.from({length: 5}, (_, i) => i < Math.floor(rating) ? '<i class="fas fa-star text-yellow-400"></i>' : i < rating ? '<i class="fas fa-star-half-alt text-yellow-400"></i>' : '<i class="far fa-star text-yellow-400"></i>').join('');
+
+    function renderBooks() {
+        const searchTerm = searchInput.value.toLowerCase();
+        featuredBooksGrid.innerHTML = '';
+        const filteredBooks = books.filter(book =>
+            (state.currentFilter === 'All' || book.genre === state.currentFilter) &&
+            (book.title.toLowerCase().includes(searchTerm) || book.author.toLowerCase().includes(searchTerm) || book.genre.toLowerCase().includes(searchTerm))
+        );
+        
+        if (filteredBooks.length === 0) {
+            featuredBooksGrid.innerHTML = `<p class="col-span-full text-center text-gray-500">Tidak ada buku yang cocok dengan kriteria Anda.</p>`;
+            return;
+        }
+
+        filteredBooks.forEach(book => {
+            const card = document.createElement('div');
+            card.className = 'book-card bg-white rounded-lg overflow-hidden shadow-md cursor-pointer';
+            card.dataset.bookId = book.id;
+            card.innerHTML = `
+                <div class="p-4 flex flex-col items-center text-center">
+                    <img src="${book.cover}" alt="Cover of ${book.title}" class="w-40 h-56 object-cover rounded mb-4 shadow-lg">
+                    <h3 class="font-bold text-lg">${book.title}</h3>
+                    <p class="text-gray-600 text-sm mb-2">By ${book.author}</p>
+                    <div class="flex items-center gap-2">${renderStars(book.rating)}</div>
+                </div>`;
+            card.addEventListener('click', () => openBookDetailModal(book.id));
+            featuredBooksGrid.appendChild(card);
+        });
+    }
+
+    function renderGenreFilters() {
+        const genres = ['All', ...new Set(books.map(b => b.genre))];
+        genreFilters.innerHTML = genres.map(genre => `
+            <button class="genre-btn px-4 py-2 text-sm font-medium rounded-full transition ${state.currentFilter === genre ? 'gradient-bg text-white' : 'bg-gray-200'}" data-genre="${genre}">
+                ${genre}
+            </button>
+        `).join('');
+        document.querySelectorAll('.genre-btn').forEach(btn => btn.addEventListener('click', e => {
+            state.currentFilter = e.target.dataset.genre;
+            renderGenreFilters();
+            renderBooks();
+        }));
+    }
+
+    function renderCollections() {
+        const collections = [...new Set(books.map(b => b.genre))].slice(0, 4).map(genre => ({
+            name: genre,
+            img: `https://placehold.co/600x400/${Math.floor(Math.random()*16777215).toString(16)}/white?text=${genre}`,
+            count: books.filter(b => b.genre === genre).length
+        }));
+        collectionsGrid.innerHTML = collections.map(col => `
+            <div class="collection-card bg-white rounded-lg shadow-md overflow-hidden transition transform hover:-translate-y-1 cursor-pointer" data-genre="${col.name}">
+                <div class="relative h-40">
+                    <img src="${col.img}" alt="${col.name}" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black to-transparent opacity-70"></div>
+                    <h3 class="absolute bottom-4 left-4 text-white font-bold text-xl">${col.name}</h3>
+                </div>
+                <div class="p-4">
+                    <div class="flex justify-between items-center"><span class="text-sm text-gray-500">${col.count} buku</span><span class="text-blue-600 text-sm font-medium">Lihat Semua →</span></div>
+                </div>
+            </div>`).join('');
+        document.querySelectorAll('.collection-card').forEach(card => card.addEventListener('click', e => {
+            state.currentFilter = e.currentTarget.dataset.genre;
+            document.getElementById('discover').scrollIntoView({ behavior: 'smooth' });
+            renderGenreFilters();
+            renderBooks();
+        }));
+    }
+
+    // --- Modal & Reader Logic ---
+    function openBookDetailModal(bookId) {
+        const book = books.find(b => b.id == bookId);
+        bookDetailContent.innerHTML = `
+            <div class="w-full md:w-1/3 flex-shrink-0"><img src="${book.cover}" alt="${book.title}" class="w-full h-full object-cover"></div>
+            <div class="p-6 flex flex-col overflow-y-auto">
+                <h2 class="text-3xl font-bold serif mb-2">${book.title}</h2>
+                <p class="text-lg text-gray-600 mb-4">By ${book.author}</p>
+                <div class="flex items-center gap-2 mb-4">${renderStars(book.rating)}<span class="text-xs">(${book.rating})</span></div>
+                <p class="text-gray-700 mb-4 flex-grow">${book.synopsis}</p>
+                <div class="pt-4"><button id="readNowBtn" data-book-id="${book.id}" class="w-full gradient-bg text-white font-bold py-3 px-6 rounded-lg hover:opacity-90 transition">${state.readingProgress[book.id] > 0 ? `Lanjutkan (${Math.round(state.readingProgress[book.id])}%)` : 'Mulai Membaca'}</button></div>
+            </div>
+            <button id="closeDetailModal" class="absolute top-4 right-4 text-white md:text-gray-600 w-8 h-8 rounded-full bg-black/30 md:bg-transparent flex items-center justify-center">×</button>`;
+        
+        bookDetailModal.style.display = 'flex';
+        bookDetailModal.classList.add('modal-enter-active');
+        document.getElementById('closeDetailModal').addEventListener('click', closeBookDetailModal);
+        document.getElementById('readNowBtn').addEventListener('click', e => openReader(e.currentTarget.dataset.bookId));
+    }
+
+    function closeBookDetailModal() {
+        bookDetailModal.classList.remove('modal-enter-active');
+        setTimeout(() => bookDetailModal.style.display = 'none', 200);
+    }
+    
+    function openReader(bookId) {
+        const book = books.find(b => b.id == bookId);
+        if (!book) return;
+
+        closeBookDetailModal();
+        readerModal.dataset.currentBookId = book.id;
+        updateBookmarkStatus(book.id);
+        readerModal.style.display = 'block';
+        body.style.overflow = 'hidden';
+
+        bookContentEl.innerHTML = '<p class="text-center text-gray-500">Memuat cerita...</p>';
+        fetch(book.contentFile)
+            .then(res => res.ok ? res.text() : Promise.reject(res))
+            .then(html => {
+                bookContentEl.innerHTML = html;
+                const progress = state.readingProgress[book.id] || 0;
+                readerModal.scrollTop = (progress / 100) * (readerModal.scrollHeight - readerModal.clientHeight);
+                updateProgressBar();
+            })
+            .catch(err => {
+                bookContentEl.innerHTML = `<p class="text-center text-red-500">Gagal memuat konten. Pastikan file ada dan server berjalan.</p>`;
+            });
+    }
+
+    function closeReader() {
+        readerModal.style.display = 'none';
+        body.style.overflow = 'auto';
+        spotifyPlayerContainer.classList.add('hidden');
+    }
+
+    // --- Feature Logic (Progress, Bookmarks, Spotify) ---
+    function updateProgressBar() {
+        const scrollable = readerModal.scrollHeight - readerModal.clientHeight;
+        const progress = scrollable > 0 ? (readerModal.scrollTop / scrollable) * 100 : 0;
+        progressBar.style.width = `${progress}%`;
+        const bookId = readerModal.dataset.currentBookId;
+        if (bookId) { state.readingProgress[bookId] = progress; saveState(); }
+    }
+
+    function toggleBookmark() {
+        const bookId = readerModal.dataset.currentBookId;
+        if (bookId) { state.bookmarks[bookId] = !state.bookmarks[bookId]; updateBookmarkStatus(bookId); saveState(); }
+    }
+
+    function updateBookmarkStatus(bookId) {
+        bookmarkBtn.innerHTML = state.bookmarks[bookId] ? '<i class="fas fa-bookmark text-blue-600"></i>' : '<i class="far fa-bookmark"></i>';
+    }
+
+    function loadSpotifyEmbed() {
+        const url = spotifyUrlInput.value;
+        try {
+            if (!url.includes('open.spotify.com')) throw new Error('URL tidak valid');
+            const [type, id] = new URL(url).pathname.split('/').slice(1);
+            if (!['track', 'album', 'playlist'].includes(type) || !id) throw new Error('Gunakan link lagu, album, atau playlist.');
+            spotifyEmbedTarget.innerHTML = `<iframe src="https://open.spotify.com/embed/${type}/${id}" width="100%" height="152" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`;
+        } catch (e) {
+            spotifyEmbedTarget.innerHTML = `<span class="text-sm text-red-500">${e.message}</span>`;
+        }
+    }
+    
+    // --- System & State Logic ---
+    const applyTheme = () => { document.documentElement.classList.toggle('dark', state.darkMode); darkModeToggle.innerHTML = state.darkMode ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>'; }
+    const saveState = () => localStorage.setItem('nexusLibraryState', JSON.stringify(state));
+    const loadState = () => state = JSON.parse(localStorage.getItem('nexusLibraryState')) || state;
+
+    // --- Initialization ---
+    function init() {
+        loadState();
+        applyTheme();
+        renderBooks();
+        renderGenreFilters();
+        renderCollections();
+
+        searchInput.addEventListener('input', renderBooks);
+        darkModeToggle.addEventListener('click', () => { state.darkMode = !state.darkMode; applyTheme(); saveState(); });
+        closeReaderBtn.addEventListener('click', closeReader);
+        readerModal.addEventListener('scroll', updateProgressBar);
+        bookmarkBtn.addEventListener('click', toggleBookmark);
+        spotifyToggleBtn.addEventListener('click', () => spotifyPlayerContainer.classList.toggle('hidden'));
+        closeSpotifyBtn.addEventListener('click', () => spotifyPlayerContainer.classList.add('hidden'));
+        loadSpotifyBtn.addEventListener('click', loadSpotifyEmbed);
+    }
+
+    init();
+});
+</script>
+
+</body>
+</html>
